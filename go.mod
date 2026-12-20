@@ -4,6 +4,9 @@ go 1.26.0
 
 require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
+	github.com/pelletier/go-toml/v2 v2.4.3
+	github.com/tidwall/gjson v1.19.0
+	github.com/tidwall/sjson v1.2.5
 	github.com/wailsapp/wails/v2 v2.16.0
 	golang.org/x/sys v0.48.0
 )
@@ -31,6 +34,8 @@ require (
 	github.com/samber/lo v1.49.1 // indirect
 	github.com/segmentio/asm v1.1.3 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect
+	github.com/tidwall/match v1.1.1 // indirect
+	github.com/tidwall/pretty v1.2.0 // indirect
 	github.com/tkrajina/go-reflector v0.5.8 // indirect
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	github.com/valyala/fasttemplate v1.2.2 // indirect

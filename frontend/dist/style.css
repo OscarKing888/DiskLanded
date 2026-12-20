@@ -261,3 +261,15 @@ body.fileDropReady, body.fileDropReady * { cursor: copy !important; }
 #mcpClose { color: var(--muted); font-size: 21px; line-height: 1; padding: 3px 7px; border: 0; }
 #mcpClose:hover { background: var(--bg); }
 #mcpURL { flex: 1; min-width: 0; padding: 8px 10px; background: var(--bg); font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; }
+.mcpInstall { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; }
+.mcpInstall h3 { margin: 0; font-size: 15px; }
+.mcpInstall label { font-size: 13px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+#mcpConfigure { margin: 0; accent-color: var(--accent); }
+#mcpClients { margin-top: 10px; }
+.mcpClient { display: grid; grid-template-columns: 136px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 0; }
+.mcpClient + .mcpClient { border-top: 1px solid var(--line); }
+.mcpClient span { font-weight: 500; }
+.mcpClient code { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 12px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+.mcpClient button { font-size: 13px; min-width: 89px; padding: 4px 12px; color: var(--accent); }
+.mcpClient button:disabled { color: var(--muted); opacity: 1; background: var(--bg); }
+#mcpInstallResult:not([hidden]) { padding: 8px 10px; border-radius: 6px; background: var(--bg); }

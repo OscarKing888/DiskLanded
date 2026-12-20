@@ -52,6 +52,12 @@ func (a *App) MCPStatus() localmcp.Status { return a.mcp.Status() }
 
 func (a *App) SetMCPEnabled(enabled bool) localmcp.Status { return a.mcp.SetEnabled(enabled) }
 
+func (a *App) MCPSkillClients() ([]localmcp.Client, error) { return a.mcp.Clients() }
+
+func (a *App) InstallMCPSkill(client string, configure bool) error {
+	return a.mcp.Install(client, configure)
+}
+
 func (a *App) shutdown(context.Context) { a.mcp.Close() }
 
 func (a *App) startup(ctx context.Context) {

@@ -83,7 +83,25 @@ Go 负责扫描和业务逻辑，界面用 Wails v2（系统 WebView），界面
 
 ## 通过 MCP 查询扫描结果
 
-点击主窗口右上角的 **MCP 已关闭**，选择「开启服务」。运行中可查看端口，点击「复制 URL」即可把完整地址填入支持 Streamable HTTP 的本机客户端，服务名建议用 `disklanded`。先在新占里扫描，再试着问「最近一周有哪些超过 500 MB 的新文件？」。
+1. 在新占里扫描要分析的目录。点击窗口右上角的 **MCP 已关闭**，选择「开启服务」。右上角会显示运行状态和端口。
+2. 在「安装 DiskLanded Skill」中选择客户端，点击「一键安装」。服务运行时默认勾选「同时添加 MCP 配置」，会在该客户端的用户级配置中添加 `disklanded` 服务。取消勾选、服务关闭或选择通用安装时只写入 Skill。
+3. 重新加载客户端或新开会话，试着问「用新占查一下最近一周有哪些超过 500 MB 的新文件？」。如需手动接入，点击「复制 URL」，在支持 Streamable HTTP 的本机客户端中添加名为 `disklanded` 的服务，填入完整地址。
+
+### 安装位置
+
+| 客户端 | Skill 目录 | 可选 MCP 配置 |
+| --- | --- | --- |
+| Codex | `~/.codex/skills/disklanded/` | `~/.codex/config.toml` |
+| Claude Code | `~/.claude/skills/disklanded/` | `~/.claude.json` |
+| Cursor | `~/.cursor/skills/disklanded/` | `~/.cursor/mcp.json` |
+| 通用 Agent Skills | `~/.agents/skills/disklanded/` | 手动配置 |
+
+`~` 代表当前用户主目录（Windows 为 `%USERPROFILE%`）。如应用进程设置了 `CODEX_HOME` 或 `CLAUDE_CONFIG_DIR`，相应客户端改用指定目录下的 `skills` 和配置文件。鼠标悬停在安装按钮上可查看完整目标路径。
+
+- 安装写入内置的 [SKILL.md](internal/localmcp/disklanded/SKILL.md)，其中不包含访问密钥。重复安装不会重复添加服务。遇到已修改的同名 Skill、不同的同名服务或无法解析的配置时保留原文件并提示。配置冲突时可取消勾选，只安装 Skill。
+- 「已安装」表示 Skill 文件已就绪。「已配置」表示 Skill 和当前服务地址都已写入，连接情况请在对应客户端查看。停止服务不会移除客户端设置。要取消接入，可在客户端移除 `disklanded` 服务并移走对应的 Skill 文件。
+
+### 服务与工具
 
 - 服务默认关闭，只监听 `127.0.0.1`。首次开启时自动分配端口，开关、端口和随机访问密钥保存在系统用户配置目录的 `DiskLanded/mcp.json` 中。退出应用会停止服务，下次启动恢复开关和地址。若端口被占用，请关闭占用该端口的程序再重试。
 - 完整 URL 含访问密钥，只交给可信的本机客户端。客户端可获取文件名、完整路径、大小和时间等元数据，并可能将其发给所用模型。停止服务可立即断开访问。

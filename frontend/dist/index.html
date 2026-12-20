@@ -131,7 +131,7 @@
   <div class="mcpRow">
     <div>
       <strong id="mcpState" class="mcpState" role="status">检查中</strong>
-      <p>仅允许本机客户端只读查询扫描结果。下次启动沿用此设置。</p>
+      <p>仅向本机客户端提供只读查询。下次启动沿用此设置。</p>
     </div>
     <button id="mcpToggle" class="primary" disabled>开启服务</button>
   </div>
@@ -141,6 +141,13 @@
     <button id="mcpCopy" disabled>复制 URL</button>
   </div>
   <p id="mcpFeedback" role="status">Streamable HTTP · 地址含访问密钥，请只交给可信客户端。</p>
+  <div class="mcpRow mcpInstall">
+    <h3>安装 DiskLanded Skill</h3>
+    <label><input id="mcpConfigure" type="checkbox" disabled> 同时添加 MCP 配置</label>
+  </div>
+  <p id="mcpInstallHint">安装到当前用户的 Skill 目录。开启服务后，可同时配置 MCP。</p>
+  <div id="mcpClients"></div>
+  <p id="mcpInstallResult" role="status" hidden></p>
 </dialog>
 <div id="toast" class="toast" hidden></div>
 <div id="contextMenu" class="contextMenu" role="menu" tabindex="-1" aria-label="操作菜单" hidden></div>
