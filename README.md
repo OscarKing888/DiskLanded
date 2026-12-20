@@ -111,10 +111,12 @@ Go 负责扫描和业务逻辑，界面用 Wails v2（系统 WebView），界面
 | --- | --- | --- |
 | `scan_summary` | 检查是否在扫描、有无结果、扫描时间和范围、是否从缓存恢复、取消和跳过情况 | 无 |
 | `list_directories` | 按分配大小降序列出目录，父目录包含子目录占用 | 可选 `minBytes`、`limit` |
-| `recent_files` | 按出现日期从新到旧查询文件 | 可选 `days`（1–36500，默认 60）、`minBytes`、`limit` |
+| `recent_files` | 按出现日期从新到旧查询文件 | 可选 `days`（1–36500，默认 60）、`minBytes`、`limit`、`offset` |
 | `directory_files` | 按分配大小降序列出目录内各层级的大文件 | 必填 `path`（扫描结果中的目录完整路径），可选 `minBytes`、`limit` |
 
 列表返回 `rows` 和匹配总数 `total`。大小以字节计，目录默认不限大小，文件下限为 1 MB。时间戳以 Unix 秒计，`appearedIsMtime` 为真表示用修改时间代替出现时间。每次默认返回 20 条，`limit` 可设为 1–100。
+
+`recent_files` 支持分页查询。首次 `offset` 默认为 0，后续每页累加上一页实际返回的行数，直到达到 `total`。分页期间保持筛选条件不变。若重新扫描或匹配总数发生变化，请从头查询。
 
 ## 扫描规则
 

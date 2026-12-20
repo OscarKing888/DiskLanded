@@ -283,3 +283,19 @@ func TestHomeScan(t *testing.T) {
 	f, n := r.QueryFiles(500e6, time.Now().Add(-60*24*time.Hour).Unix(), 5)
 	t.Logf("files >= 500 MB in 60 days: %d, newest: %+v", n, f)
 }
+
+func TestQueryFilesPageCountsOnlyMatchingRows(t *testing.T) {
+	r := Result{Files: []FileRec{
+		{Path: "small", Appeared: 5, Alloc: FileFloor},
+		{Path: "first", Appeared: 4, Alloc: 2 * FileFloor},
+		{Path: "second", Appeared: 4, Alloc: 3 * FileFloor},
+		{Path: "third", Appeared: 3, Alloc: 2 * FileFloor},
+		{Path: "old", Appeared: 2, Alloc: 3 * FileFloor},
+	}}
+	for offset, want := range []string{"first", "second", "third"} {
+		rows, total := r.QueryFilesPage(2*FileFloor, 3, offset, 1)
+		if total != 3 || len(rows) != 1 || rows[0].Path != want {
+			t.Fatalf("offset %d: %v of %d", offset, rows, total)
+		}
+	}
+}

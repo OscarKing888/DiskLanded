@@ -39,7 +39,8 @@ type Filter struct {
 
 type recentFilter struct {
 	Filter
-	Days *int `json:"days,omitempty" jsonschema:"最近 1 至 36500 天，默认 60"`
+	Offset int  `json:"offset,omitempty" jsonschema:"跳过的匹配条数，默认 0。翻页时加上上一页返回的行数，直到达到 total"`
+	Days   *int `json:"days,omitempty" jsonschema:"最近 1 至 36500 天，默认 60"`
 }
 
 type directoryFilter struct {
@@ -111,8 +112,11 @@ func toolsHandler(version string, read func() Snapshot) http.Handler {
 			if days < 1 || days > 36500 {
 				return nil, matches[scan.FileRow]{}, errors.New("days 须为 1 至 36500")
 			}
+			if f.Offset < 0 {
+				return nil, matches[scan.FileRow]{}, errors.New("offset 不能为负数")
+			}
 			since := time.Now().Add(-time.Duration(days) * 24 * time.Hour).Unix()
-			rows, total := s.Result.QueryFiles(max(f.MinBytes, scan.FileFloor), since, limit)
+			rows, total := s.Result.QueryFilesPage(max(f.MinBytes, scan.FileFloor), since, f.Offset, limit)
 			return nil, matches[scan.FileRow]{rows, total}, nil
 		})
 	mcp.AddTool(server, readOnly("directory_files", "查询已扫描目录下各层级的大文件，按分配字节数降序，时间为 Unix 秒。"),

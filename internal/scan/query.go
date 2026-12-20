@@ -42,6 +42,11 @@ func (r *Result) QueryDirs(minAlloc int64, limit int) ([]DirRow, int) {
 // QueryFiles returns files whose allocated size is at least minAlloc and
 // whose appearance time is at or after since (unix seconds), newest first.
 func (r *Result) QueryFiles(minAlloc, since int64, limit int) ([]FileRow, int) {
+	return r.QueryFilesPage(minAlloc, since, 0, limit)
+}
+
+// QueryFilesPage 只跳过已匹配的行，不需要为前面的页分配内存。总数包括所有匹配项。
+func (r *Result) QueryFilesPage(minAlloc, since int64, offset, limit int) ([]FileRow, int) {
 	rows := []FileRow{}
 	n := 0
 	for _, f := range r.Files { // sorted by Appeared desc
@@ -52,7 +57,7 @@ func (r *Result) QueryFiles(minAlloc, since int64, limit int) ([]FileRow, int) {
 			continue
 		}
 		n++
-		if len(rows) < limit {
+		if n > offset && len(rows) < limit {
 			rows = append(rows, FileRow{f.Path, f.Alloc, f.Logical, f.Appeared, f.Modified, f.AppearedIsMtime})
 		}
 	}

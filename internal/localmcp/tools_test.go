@@ -112,6 +112,15 @@ func TestSnapshotTools(t *testing.T) {
 	}
 	call("directory_files", map[string]any{"path": newest}, nil)
 	call("directory_files", map[string]any{"path": filepath.Dir(root)}, nil)
+	call("recent_files", map[string]any{"offset": 1, "limit": 1}, &files)
+	if files.Total != 2 || len(files.Rows) != 1 || files.Rows[0].Path != oldest {
+		t.Fatalf("second page: %+v", files)
+	}
+	call("recent_files", map[string]any{"offset": 2}, &files)
+	if files.Total != 2 || files.Rows == nil || len(files.Rows) != 0 {
+		t.Fatalf("past end: %+v", files)
+	}
+	call("recent_files", map[string]any{"offset": -1}, nil)
 	call("recent_files", map[string]any{"days": 36501}, nil)
 	call("recent_files", map[string]any{"days": 0}, nil)
 	call("list_directories", map[string]any{"minBytes": -1}, nil)
