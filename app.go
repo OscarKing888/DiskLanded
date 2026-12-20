@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"disklanded/internal/localmcp"
 	"disklanded/internal/reveal"
 	"disklanded/internal/scan"
 	"disklanded/internal/scancache"
@@ -20,6 +21,7 @@ const maxRows = 2000
 // App is bound to the frontend; its exported methods are callable from JS.
 type App struct {
 	ctx context.Context
+	mcp *localmcp.Service
 
 	mu          sync.Mutex
 	cancel      context.CancelFunc
@@ -32,10 +34,31 @@ type App struct {
 	graph       *scan.GraphIndex
 }
 
-func NewApp() *App { return &App{} }
+func NewApp() *App {
+	a := &App{}
+	a.mcp = localmcp.New(appVersion, a.mcpSnapshot)
+	return a
+}
+
+func (a *App) mcpSnapshot() localmcp.Snapshot {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return localmcp.Snapshot{
+		Result: a.result, Scanning: a.cancel != nil, Restored: a.restored, Skipped: len(a.skipped),
+	}
+}
+
+func (a *App) MCPStatus() localmcp.Status { return a.mcp.Status() }
+
+func (a *App) SetMCPEnabled(enabled bool) localmcp.Status { return a.mcp.SetEnabled(enabled) }
+
+func (a *App) shutdown(context.Context) { a.mcp.Close() }
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	if a.mcp != nil {
+		a.mcp.Restore()
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.cachePath == "" {

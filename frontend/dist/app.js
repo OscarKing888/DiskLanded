@@ -242,10 +242,14 @@ function contextNode(el) {
   const node = graph.nodeFromElement(el);
   return node && node.kind !== "other" ? { node, from: "graph" } : null;
 }
+async function writeClipboard(text) {
+  if (window.runtime && window.runtime.ClipboardSetText) {
+    if (await window.runtime.ClipboardSetText(text) === false) throw new Error("无法写入剪贴板");
+  } else await navigator.clipboard.writeText(text);
+}
 async function copyPath(path) {
   try {
-    if (window.runtime && window.runtime.ClipboardSetText) await window.runtime.ClipboardSetText(path);
-    else await navigator.clipboard.writeText(path);
+    await writeClipboard(path);
     toast("已复制路径");
   } catch (err) { toast("复制失败：" + String(err)); }
 }

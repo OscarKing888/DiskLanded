@@ -24,8 +24,9 @@ func main() {
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
-		OnStartup: app.startup,
-		Bind:      []interface{}{app},
+		OnStartup:  app.startup,
+		OnShutdown: app.shutdown,
+		Bind:       []interface{}{app},
 		Mac: &mac.Options{
 			About: &mac.AboutInfo{Title: "新占 DiskLanded v" + appVersion, Message: "磁盘空间被谁占着，哪些大文件是新来的。"},
 		},

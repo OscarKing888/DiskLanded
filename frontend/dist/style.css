@@ -240,3 +240,24 @@ body.fileDropReady, body.fileDropReady * { cursor: copy !important; }
   .graphSidebar { padding: 0 8px 12px; overflow: visible; }
   #sunburst { flex: none; height: 320px; }
 }
+
+/* MCP 管理不占用扫描、图形和列表区域。 */
+#mcpOpen { margin-left: auto; align-self: center; white-space: nowrap; font-size: 12px; padding: 3px 10px; }
+#mcpOpen::after { content: ""; width: 5px; height: 5px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin: 0 1px 3px 3px; }
+.mcpState { display: inline-flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
+.mcpState::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.mcpState[data-state=running]::before { background: #16b67b; }
+.mcpState[data-state=error]::before { background: var(--warn); }
+#mcpDialog { width: min(618px, 94vw); max-height: 94vh; overflow: auto; padding: 20px 24px 22px; color: var(--text);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 60px #0003; }
+#mcpDialog::backdrop { background: #10182666; }
+.mcpRow { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.mcpRow + .mcpRow, #mcpError + .mcpRow { margin-top: 16px; }
+.mcpRow button { flex: none; }
+#mcpDialog h2 { margin: 0; font-size: 18px; }
+#mcpDialog p { color: var(--muted); margin: 4px 0 0; font-size: 12.5px; overflow-wrap: anywhere; }
+#mcpDialog .mcpError { color: var(--warn); }
+#mcpDialog button:hover:not(:disabled), #mcpOpen:hover { border-color: var(--accent); }
+#mcpClose { color: var(--muted); font-size: 21px; line-height: 1; padding: 3px 7px; border: 0; }
+#mcpClose:hover { background: var(--bg); }
+#mcpURL { flex: 1; min-width: 0; padding: 8px 10px; background: var(--bg); font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; }
