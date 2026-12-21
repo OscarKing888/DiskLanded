@@ -83,7 +83,7 @@ func codexConfig(original []byte, endpoint string) ([]byte, error) {
 	return updated, nil
 }
 
-// 在同一目录完成临时写入。替换客户端配置前再核对一次，避免丢失其他程序的并发修改。
+// 在同一目录完成临时写入。替换配置或 Skill 前再核对一次，避免丢失并发修改。
 func replaceFile(path string, data, before []byte) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0700); err != nil {
@@ -107,7 +107,7 @@ func replaceFile(path string, data, before []byte) error {
 			return err
 		}
 		if current == nil || !bytes.Equal(current, before) {
-			return errors.New("客户端配置已发生变化")
+			return fmt.Errorf("文件已发生变化，未覆盖 %s", path)
 		}
 	}
 	return os.Rename(tmp.Name(), path)

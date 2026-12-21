@@ -59,8 +59,9 @@
       path.textContent = client.skillLabel;
       path.title = client.skillPath;
       const withConfig = configure.checked && !!client.configPath;
-      const ready = client.installed && (!withConfig || client.configured);
-      if (ready) button.textContent = withConfig ? "已配置" : "已安装";
+      const ready = client.installed && !client.updateAvailable && (!withConfig || client.configured);
+      if (client.updateAvailable) button.textContent = "更新 Skill";
+      else if (ready) button.textContent = withConfig ? "已配置" : "已安装";
       else button.textContent = client.installed ? "配置 MCP" : "一键安装";
       button.disabled = installing || ready;
       button.title = withConfig ? client.skillPath + "\n" + client.configPath : client.skillPath;
@@ -83,10 +84,11 @@
     if (installing || busy) return;
     installing = toggle.disabled = configure.disabled = true;
     renderClients();
-    report("正在安装到 " + client.name + "…");
+    const action = client.updateAvailable ? "更新" : "安装";
+    report("正在为 " + client.name + " " + action + " Skill…");
     try {
       await api().InstallMCPSkill(client.id, withConfig);
-      report(client.name + (withConfig ? " 已安装 Skill 并配置 MCP。请重新加载客户端。" : " 已安装 Skill。请确认客户端已配置本机 MCP 地址。"));
+      report(client.name + " 已" + action + " Skill" + (withConfig ? " 并配置 MCP。请重新加载客户端。" : "。请重新加载客户端并检查 MCP 地址。"));
     } catch (err) {
       report(String(err), true);
     } finally {

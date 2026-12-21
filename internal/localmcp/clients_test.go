@@ -101,13 +101,97 @@ func TestInstallClients(t *testing.T) {
 	}
 	for _, c := range clients {
 		wantPath := filepath.Join(home, "."+c.ID, "skills", "disklanded", "SKILL.md")
-		if c.SkillPath != wantPath || !c.Installed || c.Configured != (c.ID != "agents") {
+		if c.SkillPath != wantPath || !c.Installed || c.UpdateAvailable || c.Configured != (c.ID != "agents") {
 			t.Errorf("client: %+v", c)
 		}
 		got := readTestFile(t, wantPath)
 		if !bytes.Equal(got, skill) || bytes.Contains(got, []byte(status.URL)) {
 			t.Errorf("unexpected skill for %s", c.ID)
 		}
+	}
+}
+
+func TestUpdateOriginalSkill(t *testing.T) {
+	home := testHome(t)
+	s := testService(t, func() Snapshot { return Snapshot{} })
+	status := s.SetEnabled(true)
+	if !status.Running {
+		t.Fatal(status.Error)
+	}
+	old := readTestFile(t, filepath.Join("testdata", "skill-v1.txt"))
+	old = bytes.ReplaceAll(old, []byte("\r\n"), []byte("\n"))
+	for _, id := range []string{"codex", "claude", "cursor", "agents"} {
+		if err := s.Install(id, id != "agents"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	clients, err := s.Clients()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, c := range clients {
+		content := old
+		if i%2 == 1 {
+			content = bytes.ReplaceAll(old, []byte("\n"), []byte("\r\n"))
+		}
+		if err := os.WriteFile(c.SkillPath, content, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	clients, err = s.Clients()
+	if err != nil || len(clients) != 4 {
+		t.Fatalf("clients: %v %v", clients, err)
+	}
+	for _, c := range clients {
+		if !c.Installed || !c.UpdateAvailable || c.Configured != (c.ID != "agents") {
+			t.Fatalf("old skill not offered for update: %+v", c)
+		}
+		var before []byte
+		if c.ConfigPath != "" {
+			before = readTestFile(t, c.ConfigPath)
+		}
+		if err := s.Install(c.ID, c.ConfigPath != ""); err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(readTestFile(t, c.SkillPath), skill) {
+			t.Fatalf("failed to update %s", c.ID)
+		}
+		if before != nil && !bytes.Equal(readTestFile(t, c.ConfigPath), before) {
+			t.Fatalf("unexpected configuration change: %s", c.ID)
+		}
+	}
+	// 从显示更新按钮到用户点击期间，即使原版只被改动一个空格也要保留。
+	path := filepath.Join(home, ".codex", "skills", "disklanded", "SKILL.md")
+	custom := append(old, ' ')
+	if err := os.WriteFile(path, custom, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Install("codex", false); err == nil || !bytes.Equal(readTestFile(t, path), custom) {
+		t.Fatal("replaced customized legacy skill")
+	}
+}
+
+func TestUpdateSkillWithConflictingServer(t *testing.T) {
+	home := testHome(t)
+	s := testService(t, func() Snapshot { return Snapshot{} })
+	if status := s.SetEnabled(true); !status.Running {
+		t.Fatal(status.Error)
+	}
+	path := filepath.Join(home, ".cursor", "skills", "disklanded", "SKILL.md")
+	old := readTestFile(t, filepath.Join("testdata", "skill-v1.txt"))
+	if err := createFile(path, old); err != nil {
+		t.Fatal(err)
+	}
+	config := filepath.Join(home, ".cursor", "mcp.json")
+	content := []byte(`{"mcpServers":{"disklanded":{"command":"other"}}}`)
+	if err := createFile(config, content); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Install("cursor", true); !errors.Is(err, errConflict) || !bytes.Equal(readTestFile(t, path), old) {
+		t.Fatal("updated skill despite conflict")
+	}
+	if err := s.Install("cursor", false); err != nil || !bytes.Equal(readTestFile(t, path), skill) || !bytes.Equal(readTestFile(t, config), content) {
+		t.Fatalf("skill-only update: %v", err)
 	}
 }
 

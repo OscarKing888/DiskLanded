@@ -2,6 +2,7 @@ package localmcp
 
 import (
 	"bytes"
+	"crypto/sha256"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -14,14 +15,33 @@ import (
 //go:embed disklanded/SKILL.md
 var skill []byte
 
+// 仅识别曾经发布的原版内容。兼容 Windows 换行，不忽略用户添加的任何文字或空格。
+func skillStatus(data []byte) (installed, updateAvailable bool) {
+	if data == nil {
+		return false, false
+	}
+	lf := func(b []byte) []byte { return bytes.ReplaceAll(b, []byte("\r\n"), []byte("\n")) }
+	got := lf(data)
+	if bytes.Equal(got, lf(skill)) {
+		return true, false
+	}
+	// 首版内置 Skill，原文保存在 testdata/skill-v1.txt。
+	const original = "a9f7994f0485b7718923c9f6791b2d96c97b5d5288c0862870b9d1d30f2de58a"
+	if fmt.Sprintf("%x", sha256.Sum256(got)) == original {
+		return true, true
+	}
+	return false, false
+}
+
 type Client struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	SkillPath  string `json:"skillPath"`
-	SkillLabel string `json:"skillLabel"`
-	ConfigPath string `json:"configPath"`
-	Installed  bool   `json:"installed"`
-	Configured bool   `json:"configured"`
+	ID              string `json:"id"`
+	Name            string `json:"name"`
+	SkillPath       string `json:"skillPath"`
+	SkillLabel      string `json:"skillLabel"`
+	ConfigPath      string `json:"configPath"`
+	Installed       bool   `json:"installed"`
+	UpdateAvailable bool   `json:"updateAvailable"`
+	Configured      bool   `json:"configured"`
 }
 
 // 只接受内置客户端 ID，安装路径和服务地址均由后端决定。
@@ -66,10 +86,13 @@ func (s *Service) Clients() ([]Client, error) {
 	endpoint := s.Status().URL
 	for i, c := range clients {
 		data, err := readRegular(c.SkillPath)
-		if err != nil || !bytes.Equal(data, skill) {
+		if err != nil {
 			continue
 		}
-		clients[i].Installed = true
+		clients[i].Installed, clients[i].UpdateAvailable = skillStatus(data)
+		if !clients[i].Installed {
+			continue
+		}
 		if endpoint != "" && c.ConfigPath != "" {
 			data, err := readRegular(c.ConfigPath)
 			if err == nil && data != nil {
@@ -111,7 +134,8 @@ func (c Client) install(endpoint string) error {
 	if err != nil {
 		return err
 	}
-	if existing != nil && !bytes.Equal(existing, skill) {
+	installed, update := skillStatus(existing)
+	if existing != nil && !installed {
 		return fmt.Errorf("已存在不同内容的 Skill，未覆盖 %s", c.SkillPath)
 	}
 	var before, after []byte
@@ -127,6 +151,10 @@ func (c Client) install(endpoint string) error {
 	}
 	if existing == nil {
 		if err := createFile(c.SkillPath, skill); err != nil {
+			return err
+		}
+	} else if update {
+		if err := replaceFile(c.SkillPath, skill, existing); err != nil {
 			return err
 		}
 	}
