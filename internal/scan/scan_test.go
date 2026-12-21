@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -178,6 +179,46 @@ func TestNormalizeRoots(t *testing.T) {
 	}
 	if len(bad) != 1 || bad[0].Reason != "已不存在" {
 		t.Errorf("bad = %v", bad)
+	}
+}
+
+func TestUniqueRootEntries(t *testing.T) {
+	const data = "/System/Volumes/Data"
+	s := New()
+	root := []entry{
+		{name: "Users", kind: kindDir, dev: 1, ino: 10},
+		{name: "Applications", kind: kindDir, dev: 1, ino: 11},
+		{name: "System", kind: kindDir, dev: 1, ino: 12},
+		{name: "Volumes", kind: kindDir, dev: 2, ino: 13},
+		{name: "link", kind: kindSymlink, dev: 1, ino: 14},
+		{name: "blocked", kind: kindDir, dev: 1, ino: 15, err: os.ErrPermission},
+		{name: "unknown", kind: kindDir, dev: 1, ino: 0},
+	}
+	entries := []entry{
+		root[0], root[1],
+		{name: "System", kind: kindDir, dev: 1, ino: 99},
+		root[3], root[4],
+		{name: "blocked", kind: kindDir, dev: 1, ino: 15},
+		root[6],
+		{name: "other", kind: kindDir, dev: 1, ino: 10},
+	}
+	if got := s.uniqueRootEntries(data, 1, slices.Clone(entries)); !slices.Equal(got, entries) {
+		t.Fatalf("standalone data root changed: %v", got)
+	}
+	s.uniqueRootEntries("/", 1, root)
+	if got := s.uniqueRootEntries(data, 1, slices.Clone(entries)); !slices.Equal(got, entries[2:]) {
+		t.Fatalf("unexpected data volume entries: %v", got)
+	}
+	// 目录同名但跨设备、不可读，或位于另一层时，都应按常规处理。
+	other := []entry{
+		{name: "Users", kind: kindDir, dev: 2, ino: 10},
+		{name: "Applications", kind: kindDir, dev: 1, ino: 11, err: os.ErrPermission},
+	}
+	if got := s.uniqueRootEntries(data, 1, slices.Clone(other)); !slices.Equal(got, other) {
+		t.Fatalf("lost unrelated or unreadable entries: %v", got)
+	}
+	if got := s.uniqueRootEntries(data+"/tmp", 1, slices.Clone(entries)); !slices.Equal(got, entries) {
+		t.Fatalf("nested path changed: %v", got)
 	}
 }
 

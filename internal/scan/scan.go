@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -30,7 +31,9 @@ type Scanner struct {
 	failSamples  []Failure
 	hardlinks    map[[2]uint64]struct{}
 
-	sem chan struct{}
+	// macOS 扫描系统根时才保留第一层目录的身份，在启动子目录任务前写好。
+	rootDirs map[string][2]uint64
+	sem      chan struct{}
 }
 
 func New() *Scanner {
@@ -129,6 +132,7 @@ func (s *Scanner) Run(ctx context.Context, roots []string) *Result {
 			continue
 		}
 		s.walkDir(ctx, root, dev)
+		s.rootDirs = nil
 	}
 	sort.Slice(s.dirs, func(i, j int) bool {
 		if s.dirs[i].Alloc != s.dirs[j].Alloc {
@@ -157,6 +161,28 @@ func (s *Scanner) Run(ctx context.Context, roots []string) *Result {
 	}
 }
 
+// macOS 把部分数据卷目录也挂在系统根下，如 Users 和 Applications。
+// 只去掉同名、同设备且同 inode 的重复入口。单独扫描数据卷时保留原路径。
+func (s *Scanner) uniqueRootEntries(path string, dev uint64, entries []entry) []entry {
+	switch path {
+	case "/":
+		s.rootDirs = make(map[string][2]uint64)
+		for _, e := range entries {
+			if e.err == nil && e.kind == kindDir && e.dev == dev && e.ino != 0 && !e.noDescend {
+				s.rootDirs[e.name] = [2]uint64{e.dev, e.ino}
+			}
+		}
+	case "/System/Volumes/Data":
+		if s.rootDirs != nil {
+			return slices.DeleteFunc(entries, func(e entry) bool {
+				id, ok := s.rootDirs[e.name]
+				return ok && e.err == nil && e.kind == kindDir && id == [2]uint64{e.dev, e.ino}
+			})
+		}
+	}
+	return entries
+}
+
 func (s *Scanner) walkDir(ctx context.Context, path string, dev uint64) total {
 	var tot total
 	if ctx.Err() != nil {
@@ -169,6 +195,9 @@ func (s *Scanner) walkDir(ctx context.Context, path string, dev uint64) total {
 	if err != nil {
 		s.fail(path, err)
 		return tot
+	}
+	if runtime.GOOS == "darwin" {
+		ents = s.uniqueRootEntries(path, dev, ents)
 	}
 
 	type sub struct {
