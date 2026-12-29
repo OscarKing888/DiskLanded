@@ -36,8 +36,26 @@ func LongPath(p string) string {
 	return `\\?\` + p
 }
 
-// listDir enumerates a directory through one handle opened for listing
-// only. FILE_ID_BOTH_DIR_INFO carries creation time, allocation size, file
+// openDir asks Windows to suppress automatic access-time updates on this
+// handle. The all-ones sentinel is not a timestamp. Windows requires
+// FILE_WRITE_ATTRIBUTES for this opt-out, even though no value is written.
+func openDir(path *uint16) (windows.Handle, error) {
+	const share = windows.FILE_SHARE_READ | windows.FILE_SHARE_WRITE | windows.FILE_SHARE_DELETE
+	const flags = windows.FILE_FLAG_BACKUP_SEMANTICS | windows.FILE_FLAG_OPEN_REPARSE_POINT
+	h, err := windows.CreateFile(path, windows.FILE_LIST_DIRECTORY|windows.FILE_WRITE_ATTRIBUTES,
+		share, nil, windows.OPEN_EXISTING, flags, 0)
+	if err != nil {
+		// Listing still works on read-only volumes and directories with restricted ACLs.
+		return windows.CreateFile(path, windows.FILE_LIST_DIRECTORY, share, nil, windows.OPEN_EXISTING, flags, 0)
+	}
+	// Not all file systems support the opt-out. Never restore times after scanning.
+	noAccessUpdate := windows.Filetime{LowDateTime: 0xffffffff, HighDateTime: 0xffffffff}
+	_ = windows.SetFileTime(h, nil, &noAccessUpdate, nil)
+	return h, nil
+}
+
+// listDir enumerates a directory through one handle.
+// FILE_ID_BOTH_DIR_INFO carries creation time, allocation size, file
 // ID and reparse tag for every entry, so no file is opened. dev is the volume
 // serial of the scan root; volumes mounted below it are reparse points and
 // are never entered, so every entry shares it.
@@ -46,10 +64,7 @@ func listDir(path string, dev uint64) ([]entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	h, err := windows.CreateFile(p16, windows.FILE_LIST_DIRECTORY,
-		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
-		nil, windows.OPEN_EXISTING,
-		windows.FILE_FLAG_BACKUP_SEMANTICS|windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	h, err := openDir(p16)
 	if err != nil {
 		return nil, &os.PathError{Op: "open", Path: path, Err: err}
 	}

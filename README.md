@@ -139,7 +139,9 @@ Go 负责扫描和业务逻辑，界面用 Wails v2（系统 WebView），界面
 - 扫描结束后自动将结果压缩缓存到系统用户缓存目录下的 `DiskLanded/last-scan.json.gz`（macOS 为 `~/Library/Caches`，Windows 为 `%LocalAppData%`，Linux 为 `$XDG_CACHE_HOME` 或 `~/.cache`），下次启动自动恢复扫描根、目录、文件和失败明细，并显示原扫描时间。取消扫描的部分结果也会缓存并标注不完整。
   - 缓存仅包含扫描元数据，不包含文件内容。写入完成后才替换旧缓存；缓存缺失时正常启动，损坏或写入失败时显示提示，仍可重新扫描。
   - 文件成功移入回收站后同步更新缓存。恢复的目录占用仍为上次扫描的快照，需重新扫描更新；卷概览在启动时重新读取。
-- 扫描不修改时间戳：只做 `fstatat`/`statx`/目录枚举，不打开文件；Linux 以 `O_NOATIME` 打开目录（仅对自己拥有的目录有效）。用户主动删除时由系统回收接口执行移动，不手动设置时间戳。
+- 扫描只枚举目录和查询元数据，不打开普通文件。扫描和移入回收站时均不手动写入或还原时间戳。
+  - Linux 在权限允许时用 `O_NOATIME` 打开目录。Windows 用 [SetFileTime 的特殊标志](https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-setfiletime)阻止系统为当前目录句柄自动更新访问时间，该操作需要目录的 `FILE_WRITE_ATTRIBUTES` 权限。
+  - 缺少相应权限时仍可只读枚举目录。权限或文件系统不支持时，系统可能自动更新目录访问时间。
 
 ## 构建
 

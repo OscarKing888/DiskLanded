@@ -4,10 +4,35 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
+	"path/filepath"
 	"syscall"
 	"testing"
 	"time"
 )
+
+func TestScanWithoutWriteAttributes(t *testing.T) {
+	root := resolved(t, t.TempDir())
+	file := filepath.Join(root, "listed.bin")
+	write(t, file, 2_000_000)
+	u, err := user.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sid := "*" + u.Uid
+	if out, err := exec.Command("icacls", root, "/deny", sid+":(WA)").CombinedOutput(); err != nil {
+		t.Fatalf("deny write attributes: %v %s", err, out)
+	}
+	t.Cleanup(func() {
+		if out, err := exec.Command("icacls", root, "/remove:d", sid).CombinedOutput(); err != nil {
+			t.Errorf("restore ACL: %v %s", err, out)
+		}
+	})
+
+	r := run(t, root)
+	if r.Failed != 0 || len(r.Files) != 1 || r.Files[0].Path != file {
+		t.Fatalf("files = %v, failures = %v", r.Files, r.FailSamples)
+	}
+}
 
 // denyAccess adds a deny ACE for the current user so listing the directory
 // fails with ERROR_ACCESS_DENIED.
