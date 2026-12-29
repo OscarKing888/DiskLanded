@@ -45,6 +45,8 @@ function fixture(t, repository = true, changelog = '# Changelog\n\n## [Unrelease
     git(root, 'commit', '-m', 'Initial fixture');
     // 本地裸仓库充当 origin，验证脚本推送 main 与版本 Tag。
     git(base, '-c', 'init.defaultBranch=main', 'init', '--bare', 'origin.git');
+    // 禁止测试远端在 push 返回后后台整理对象，避免与 t.after 清理同一目录。
+    git(origin(root), 'config', 'receive.autogc', 'false');
     git(root, 'remote', 'add', 'origin', path.join(base, 'origin.git'));
     git(root, 'push', '-q', 'origin', 'main');
   }
